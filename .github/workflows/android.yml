@@ -37,10 +37,23 @@ jobs:
           fi
           echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
 
+      - name: Ajustar compatibilidad Java
+        run: |
+          cat > "$RUNNER_TEMP/jvm17.gradle" <<'EOF'
+          gradle.projectsEvaluated {
+            allprojects {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                sourceCompatibility = '17'
+                targetCompatibility = '17'
+              }
+            }
+          }
+          EOF
+
       - name: Construir APK
         run: |
           cd "$PROJECT_DIR"
-          gradle assembleDebug
+          gradle -I "$RUNNER_TEMP/jvm17.gradle" assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
