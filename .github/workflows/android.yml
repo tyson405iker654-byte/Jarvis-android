@@ -22,20 +22,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Extraer proyecto
         run: |
           unzip JARVIS_2.0_Android_Proyecto.zip -d proyecto
-          GRADLEW=$(find proyecto -name gradlew -print -quit)
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+          BUILD_FILE=$(find proyecto -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "No se encontró build.gradle"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
 
       - name: Construir APK
         run: |
           cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: JARVIS-APK
           path: proyecto/**/build/outputs/apk/debug/*.apk
+
